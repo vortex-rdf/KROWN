@@ -10,7 +10,6 @@ import shutil
 import string
 from pandas import DataFrame
 from abc import abstractmethod
-from pandas.core.series import doc
 from rdflib import Graph, Literal, Namespace
 from bench_generator.scenario import Scenario
 from bench_generator.logger import Logger
