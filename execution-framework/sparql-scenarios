@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""
+Generate one scenario per dataset and engine for the SparqlBenchmark resource.
+
+    export SPARQL_BENCH_HOME=/path/to/benchmarks
+    ./sparql-scenarios OUTPUT_DIRECTORY [--dataset NAME ...] [--engine ID ...]
+
+Without --dataset and --engine, all experiments in the runner's dataset table
+are generated. Existing scenarios are kept as they are.
+"""
+import argparse
+import json
+import os
+
+RESULTS = 'sparql-benchmark'
+STEPS = [('prepare', 'Prepare dataset and queries', {}),
+         ('build', 'Build engine store', {'results_directory': RESULTS}),
+         ('run', 'Execute queries', {'results_file': RESULTS})]
+
+
+def scenario(dataset: str, engine: str) -> dict:
+    """The metadata.json of one dataset and engine."""
+    iri = f'http://example.com/sparql/{dataset}/{engine}'
+    steps = []
+    for index, (command, name, parameters) in enumerate(STEPS, 1):
+        steps.append({
+            '@id': f'{iri}#step{index}',
+            'name': name,
+            'resource': 'SparqlBenchmark',
+            'command': command,
+            'parameters': {'dataset': dataset, 'engine': engine, **parameters}
+        })
+    return {
+        '@id': iri,
+        'name': f'{dataset} {engine}',
+        'description': f'SPARQL queries of {dataset} on {engine}',
+        'steps': steps
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('output')
+    parser.add_argument('--dataset', action='append')
+    parser.add_argument('--engine', action='append')
+    args = parser.parse_args()
+    home = os.environ.get('SPARQL_BENCH_HOME')
+    if not home:
+        parser.error('set SPARQL_BENCH_HOME to a checkout of the RDF '
+                     'benchmark runner')
+    with open(os.path.join(home, 'tools', 'paper-datasets.json')) as f:
+        table = json.load(f)['datasets']
+
+    selected = [(dataset, engine)
+                for dataset in args.dataset or table if dataset in table
+                for engine in table[dataset]['systems']
+                if not args.engine or engine in args.engine]
+    if not selected:
+        parser.error(f'nothing selected, known datasets: {", ".join(table)}')
+    for dataset, engine in selected:
+        directory = os.path.join(args.output, dataset,
+                                 engine.replace('/', '-'))
+        os.makedirs(os.path.join(directory, 'data', 'shared'), exist_ok=True)
+        path = os.path.join(directory, 'metadata.json')
+        if not os.path.exists(path):
+            with open(path, 'w') as f:
+                json.dump(scenario(dataset, engine), f, indent=4)
+                f.write('\n')
+        print(path)
+
+
+if __name__ == '__main__':
+    main()

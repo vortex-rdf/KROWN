@@ -138,6 +138,48 @@ exectool run --wait-for-user
 This way, you can debug resources when they are not working properly or testing
 your setup.
 
+### SPARQL query benchmarks
+
+The `SparqlBenchmark` resource measures how fast SPARQL engines answer the
+queries of a benchmark (BSBM, WatDiv, DBpedia). It uses the standalone
+[RDF benchmark runner](https://github.com/vortex-rdf/benchmarks), which starts
+each engine in Docker and records latency, memory and outcome per query.
+
+1. Install the runner by following its `REPRODUCING.md` (requirements and
+   install). Its virtual environment must be in `.venv`.
+2. Tell KROWN where the runner is and generate the scenarios, one per dataset
+   and engine:
+
+```
+export SPARQL_BENCH_HOME=/path/to/benchmarks
+./sparql-scenarios scenarios --dataset bsbm-10k-smoke --engine oxigraph/rocksdb
+```
+
+3. Run them:
+
+```
+./exectool run --root=scenarios --runs=1
+```
+
+`bsbm-10k-smoke` is a quick check with one query per template. Leave out
+`--dataset` and `--engine` to generate every experiment, or select some of
+them; `python tools/prepare.py --list` in the runner lists all names. The full
+experiments need 64 GiB of RAM and up to 450 GB of disk, see `REPRODUCING.md`.
+
+Each scenario has three steps: `prepare` (dataset, queries and input files,
+skipped when they exist), `build` (the engine's own store) and `run` (the
+queries). The results of a run are in
+`results/run_N/sparqlbenchmark/sparql-benchmark/ENGINE/`:
+
+- `results.summary.json`: outcome counts, latency and memory
+- `results.jsonl`: one line per executed query
+- `build.json`: build time, memory and size of the engine's store
+- `failed.json`: why the engine failed. An engine failure is a result, the
+  scenario itself succeeds.
+
+Use these files for latency and memory. KROWN's own `metrics.csv` measures the
+whole machine per step. Only one scenario may run at a time.
+
 ### Cleaning all scenarios
 
 Sometimes you want to start from a clean slate, you can clean all scenarios under 
