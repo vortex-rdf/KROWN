@@ -141,7 +141,7 @@ your setup.
 ### SPARQL query benchmarks
 
 The `SparqlBenchmark` resource measures how fast SPARQL engines answer the
-queries of a benchmark (BSBM, WatDiv, DBpedia). It uses the standalone
+queries of a benchmark (BSBM Explore and BI, WatDiv, DBpedia). It uses the standalone
 [RDF benchmark runner](https://github.com/vortex-rdf/benchmarks), which starts
 each engine in Docker and records latency, memory and outcome per query.
 
